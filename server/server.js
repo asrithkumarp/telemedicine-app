@@ -89,9 +89,9 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-const HOST = process.env.HOST || '0.0.0.0';
 
-server.listen(PORT, HOST, () => {
-    console.log(`Server running on http://${HOST}:${PORT}`);
+server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
     console.log('Environment:', process.env.NODE_ENV || 'development');
+    console.log('Access your telemedicine dashboard at:', process.env.RENDER_EXTERNAL_URL || `http://localhost:${PORT}`);
 });
