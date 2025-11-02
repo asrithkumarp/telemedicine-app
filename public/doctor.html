@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Portal - Telemedicine</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Doctor Portal</h1>
+        
+        <!-- Appointment List Section -->
+        <div id="appointmentSection" class="card">
+            <h2>Scheduled Appointments</h2>
+            <div id="appointmentList" class="appointment-list">
+                <p>Loading appointments...</p>
+            </div>
+        </div>
+
+        <!-- Video Call Section -->
+        <div id="videoSection" class="card hidden">
+            <h2>Video Consultation with <span id="patientNameDisplay"></span></h2>
+            <div class="video-container">
+                <div class="video-wrapper">
+                    <h3>You</h3>
+                    <video id="localVideo" autoplay muted></video>
+                </div>
+                <div class="video-wrapper">
+                    <h3>Patient</h3>
+                    <video id="remoteVideo" autoplay></video>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="endCall" class="btn">End Call</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

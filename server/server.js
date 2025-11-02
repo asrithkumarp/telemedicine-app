@@ -36,7 +36,9 @@ io.on('connection', (socket) => {
         activeRooms.get(roomId).add(socket.id);
         
         socket.join(roomId);
-        socket.to(roomId).emit('user-connected');
+        
+        // Notify all room participants about the new user
+        io.to(roomId).emit('user-connected', socket.id);
         
         console.log(`User ${socket.id} joined room ${roomId}. Active participants: ${activeRooms.get(roomId).size}`);
     });

@@ -40,25 +40,42 @@ const copyLinkBtn = document.getElementById('copyLink');
 function initializeSocket() {
     socket = io();
     
-    socket.on('user-connected', async () => {
-        updateCallStatus('Patient connected. Starting call...');
-        await startCall();
+    socket.on('user-connected', async (userId) => {
+        console.log('User connected to room:', userId);
+        if (localStream) {
+            updateCallStatus('Remote user connected. Starting call...');
+            // Only the first user (doctor) initiates the call
+            if (!peerConnection && roomId) {
+                await startCall();
+            }
+        }
     });
 
     socket.on('offer', async (data) => {
+        console.log('Received offer from:', data.sender);
+        updateCallStatus('Received call offer...');
         await handleOffer(data.offer, data.sender);
     });
 
     socket.on('answer', (data) => {
+        console.log('Received answer from:', data.sender);
+        updateCallStatus('Call connection established');
         handleAnswer(data.answer);
     });
 
     socket.on('ice-candidate', (data) => {
+        console.log('Received ICE candidate from:', data.sender);
         handleNewICECandidate(data.candidate);
     });
 
     socket.on('user-disconnected', () => {
+        updateCallStatus('Remote user disconnected');
         endCall();
+    });
+
+    socket.on('connect_error', (error) => {
+        console.error('Socket connection error:', error);
+        updateCallStatus('Connection error. Please try again.');
     });
 }
 
@@ -81,19 +98,36 @@ async function initializeMedia() {
 
 // Start a new call
 async function startCall() {
+    console.log('Starting call as initiator');
     if (!peerConnection) {
         peerConnection = new RTCPeerConnection(configuration);
         registerPeerConnectionListeners();
+
+        // Add local stream
+        if (localStream) {
+            localStream.getTracks().forEach(track => {
+                console.log('Adding local track to peer connection:', track.kind);
+                peerConnection.addTrack(track, localStream);
+            });
+        }
     }
 
-    localStream.getTracks().forEach(track => {
-        peerConnection.addTrack(track, localStream);
-    });
-
     try {
-        const offer = await peerConnection.createOffer();
+        console.log('Creating offer...');
+        const offer = await peerConnection.createOffer({
+            offerToReceiveAudio: true,
+            offerToReceiveVideo: true
+        });
+        
+        console.log('Setting local description...');
         await peerConnection.setLocalDescription(offer);
-        socket.emit('offer', offer, roomId);
+        
+        console.log('Sending offer to room:', roomId);
+        socket.emit('offer', {
+            offer: peerConnection.localDescription,
+            target: roomId
+        });
+        
         updateCallStatus('Calling...');
     } catch (error) {
         console.error('Error creating offer:', error);
@@ -103,24 +137,42 @@ async function startCall() {
 
 // Handle incoming offer
 async function handleOffer(offer, senderId) {
-    if (!peerConnection) {
-        peerConnection = new RTCPeerConnection(configuration);
-        registerPeerConnectionListeners();
-    }
-
-    if (!localStream) {
-        await initializeMedia();
-    }
-
-    localStream.getTracks().forEach(track => {
-        peerConnection.addTrack(track, localStream);
-    });
-
+    console.log('Handling incoming offer from:', senderId);
+    
     try {
+        if (!peerConnection) {
+            console.log('Creating new peer connection for answer');
+            peerConnection = new RTCPeerConnection(configuration);
+            registerPeerConnectionListeners();
+        }
+
+        if (!localStream) {
+            console.log('Initializing local media for answer');
+            await initializeMedia();
+        }
+
+        // Add local stream
+        localStream.getTracks().forEach(track => {
+            console.log('Adding local track to peer connection:', track.kind);
+            peerConnection.addTrack(track, localStream);
+        });
+
+        console.log('Setting remote description from offer');
         await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+        
+        console.log('Creating answer');
         const answer = await peerConnection.createAnswer();
+        
+        console.log('Setting local description');
         await peerConnection.setLocalDescription(answer);
-        socket.emit('answer', answer, roomId);
+        
+        console.log('Sending answer to room:', roomId);
+        socket.emit('answer', {
+            answer: peerConnection.localDescription,
+            target: roomId
+        });
+        
+        updateCallStatus('Connecting to call...');
     } catch (error) {
         console.error('Error handling offer:', error);
         updateCallStatus('Error: Could not answer call');
@@ -151,17 +203,28 @@ async function handleNewICECandidate(candidate) {
 // Register peer connection listeners
 function registerPeerConnectionListeners() {
     peerConnection.ontrack = event => {
+        console.log('Received remote track:', event.track.kind);
         remoteVideo.srcObject = event.streams[0];
         startCallTimer();
     };
 
     peerConnection.onicecandidate = event => {
         if (event.candidate) {
-            socket.emit('ice-candidate', event.candidate, roomId);
+            console.log('Generated ICE candidate for:', event.candidate.sdpMid);
+            socket.emit('ice-candidate', {
+                candidate: event.candidate,
+                target: roomId
+            });
         }
     };
 
+    peerConnection.oniceconnectionstatechange = () => {
+        console.log('ICE connection state:', peerConnection.iceConnectionState);
+        updateCallStatus(`ICE connection: ${peerConnection.iceConnectionState}`);
+    };
+
     peerConnection.onconnectionstatechange = () => {
+        console.log('Connection state:', peerConnection.connectionState);
         switch (peerConnection.connectionState) {
             case 'connected':
                 updateCallStatus('Connected');
@@ -170,9 +233,25 @@ function registerPeerConnectionListeners() {
                 statusText.textContent = 'In Call';
                 break;
             case 'disconnected':
+                updateCallStatus('Disconnected');
+                statusDot.style.backgroundColor = '#ffc107';
+                statusText.textContent = 'Disconnected';
+                break;
             case 'failed':
+                updateCallStatus('Connection failed');
                 endCall();
                 break;
+        }
+    };
+
+    peerConnection.onnegotiationneeded = async () => {
+        console.log('Negotiation needed');
+        if (peerConnection.signalingState === "stable") {
+            try {
+                await startCall();
+            } catch (err) {
+                console.error('Error during negotiation:', err);
+            }
         }
     };
 }
