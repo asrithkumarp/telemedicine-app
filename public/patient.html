@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Portal - Telemedicine</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Patient Portal</h1>
+        
+        <!-- Appointment Booking Section -->
+        <div id="bookingSection" class="card">
+            <h2>Book Online Appointment</h2>
+            <form id="appointmentForm">
+                <div style="margin: 10px 0;">
+                    <label>Patient Name:</label>
+                    <input type="text" id="patientName" required style="padding: 8px; width: 200px; margin-left: 10px;">
+                </div>
+                <div style="margin: 10px 0;">
+                    <label>Scheduled Time:</label>
+                    <input type="datetime-local" id="scheduledTime" required style="padding: 8px; margin-left: 10px;">
+                </div>
+                <button type="submit" class="btn">Book Appointment</button>
+            </form>
+        </div>
+
+        <!-- Waiting for Doctor Section -->
+        <div id="waitingSection" class="card hidden">
+            <h2>Appointment Status</h2>
+            <p id="statusMessage">Waiting for doctor to accept your appointment...</p>
+        </div>
+
+        <!-- Video Call Section -->
+        <div id="videoSection" class="card hidden">
+            <h2>Video Consultation</h2>
+            <div class="video-container">
+                <div class="video-wrapper">
+                    <h3>You</h3>
+                    <video id="localVideo" autoplay muted></video>
+                </div>
+                <div class="video-wrapper">
+                    <h3>Doctor</h3>
+                    <video id="remoteVideo" autoplay></video>
+                </div>
+            </div>
+            <div class="controls">
+                <button id="endCall" class="btn">End Call</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

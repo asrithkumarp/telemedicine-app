@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telemedicine Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header class="dashboard-header">
+            <h1>Telemedicine Dashboard</h1>
+            <div class="status-indicator">
+                <span class="status-dot"></span>
+                <span class="status-text">Available</span>
+            </div>
+        </header>
+
+        <main class="dashboard-main">
+            <div class="welcome-section">
+                <h2>Welcome to Your Virtual Clinic</h2>
+                <p>Start a secure video consultation with your patient.</p>
+            </div>
+
+            <div class="action-card" id="startCallCard">
+                <h3>Start New Video Chat</h3>
+                <p>Click to begin a new consultation</p>
+                <button class="btn-primary" id="startCall">Start Video Chat</button>
+
+                <div class="join-section">
+                    <p>Or join a call with a room code</p>
+                    <input id="joinRoomInput" type="text" placeholder="Enter room code or paste link" />
+                    <button class="btn-primary" id="joinRoomBtn">Join Call</button>
+                </div>
+
+                <div class="share-section hidden" id="shareSection">
+                    <p>Share this link with the patient:</p>
+                    <div class="share-row">
+                        <input id="shareLink" readonly />
+                        <button id="copyLink" class="btn-primary">Copy</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="video-interface hidden" id="videoInterface">
+                <div class="video-grid">
+                    <div class="video-container local">
+                        <video id="localVideo" autoplay muted playsinline></video>
+                        <span class="video-label">You</span>
+                    </div>
+                    <div class="video-container remote">
+                        <video id="remoteVideo" autoplay playsinline></video>
+                        <span class="video-label">Patient</span>
+                    </div>
+                </div>
+
+                <div class="call-controls">
+                    <button class="control-btn" id="toggleAudio">
+                        <span class="icon">🎤</span>
+                    </button>
+                    <button class="control-btn" id="toggleVideo">
+                        <span class="icon">📹</span>
+                    </button>
+                    <button class="control-btn end-call" id="endCall">
+                        <span class="icon">📞</span>
+                    </button>
+                </div>
+
+                <div class="call-status">
+                    <span id="callStatus">Initializing...</span>
+                    <span id="callTimer">00:00</span>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
